@@ -15,9 +15,6 @@
 //= link_directory ../../../node_modules/@openstreetmap/id/dist/pannellum .js
 //= link_directory ../../../node_modules/@openstreetmap/id/dist/pannellum .css
 
-//= link_tree ../../../vendor/assets/leaflet .png
-
 //= link maplibre-gl/dist/maplibre-gl.mjs
-//= link @maplibre/maplibre-gl-leaflet/dist/leaflet-maplibre-gl.mjs
 
 //= link make-plural/cardinals.js
