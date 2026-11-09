@@ -42,7 +42,8 @@ window.onload = async function () {
   const position = document.documentElement.dir === "rtl" ? "left" : "right";
   const attribution = new OSM.MapLibre.AttributionControl({
     credit: layerConfig.credit,
-    includeReportLink: true
+    includeReportLink: true,
+    newTabLinks: true
   });
   map.addControl(attribution, `bottom-${position}`);
 
