@@ -3,6 +3,27 @@
 require "application_system_test_case"
 
 class DirectionsSystemTest < ApplicationSystemTestCase
+  test "routing icons overlay inputs and can be dragged onto the map" do
+    visit directions_path(:anchor => "map=15/1/1")
+    assert_selector "#directions_route", :visible => :all
+    stub_disable_reverse_geocoding
+    icon = find("#sidebar .routing_marker_column span[data-type='from']")
+    assert page.evaluate_script(<<~JS, icon)
+      (icon => {
+        const input = icon.closest(".d-grid").querySelector("input");
+        const a = icon.getBoundingClientRect();
+        const b = input.getBoundingClientRect();
+        const target = document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2);
+        return a.left >= b.left && a.right <= b.right && a.top < b.bottom && a.bottom > b.top &&
+          (target === icon || icon.contains(target));
+      })(arguments[0])
+    JS
+    icon.drag_to(find_by_id("map"))
+    assert_selector "#sidebar input[name='route_from'][data-lat][data-lon]"
+    assert_match(/,/, find("#sidebar input[name='route_from']").value)
+    assert_selector "#map .leaflet-marker-icon use[href='#pin-start']", :visible => :all
+  end
+
   test "updates route output on mode change" do
     visit directions_path
 
