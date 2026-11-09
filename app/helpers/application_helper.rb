@@ -10,8 +10,6 @@ module ApplicationHelper
   def importmap_tag
     imports = {
       "maplibre-gl" => asset_path("maplibre-gl/dist/maplibre-gl.mjs"),
-      "@maplibre/maplibre-gl-leaflet" => asset_path("@maplibre/maplibre-gl-leaflet/dist/leaflet-maplibre-gl.mjs"),
-      "leaflet" => javascript_path("leaflet_global"),
       "osm/maplibre" => javascript_path("maplibre/index")
     }
     tag.script(json_escape({ :imports => imports }.to_json).html_safe, :type => "importmap", :nonce => content_security_policy_nonce) # rubocop:disable Rails/OutputSafety

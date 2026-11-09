@@ -15,7 +15,7 @@ OSM.i18n.defaultLocale = <%= I18n.default_locale.to_json %>;
 OSM.i18n.enableFallback = true;
 
 window.onload = async function () {
-  await import("osm/maplibre");
+  const { maplibregl } = await import("osm/maplibre");
   const args = new URLSearchParams(location.search);
 
   const isDarkTheme = args.get("theme") === "dark" || (args.get("theme") !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
@@ -36,8 +36,11 @@ window.onload = async function () {
     zoomSnap: layerConfig.isVectorStyle ? 0 : 1
   });
 
-  const bbox = (args.get("bbox") || "-180,-90,180,90").split(",");
-  map.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], { animate: false });
+  const bbox = (args.get("bbox") || "-180,-90,180,90").split(",").map(parseFloat);
+  map.fitBounds(new maplibregl.LngLatBounds(
+    [bbox[0], bbox[1]],
+    [bbox[2], bbox[3]]
+  ), { animate: false });
 
   const position = document.documentElement.dir === "rtl" ? "left" : "right";
   const attribution = new OSM.MapLibre.AttributionControl({
