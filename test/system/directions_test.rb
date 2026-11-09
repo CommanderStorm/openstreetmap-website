@@ -21,7 +21,7 @@ class DirectionsSystemTest < ApplicationSystemTestCase
     icon.drag_to(find_by_id("map"))
     assert_selector "#sidebar input[name='route_from'][data-lat][data-lon]"
     assert_match(/,/, find("#sidebar input[name='route_from']").value)
-    assert_selector "#map .leaflet-marker-icon use[href='#pin-start']", :visible => :all
+    assert_selector "#map .maplibre-gl-marker use[href='#pin-start']", :visible => :all
   end
 
   test "updates route output on mode change" do
@@ -34,6 +34,10 @@ class DirectionsSystemTest < ApplicationSystemTestCase
     within "#sidebar" do
       assert_content "Start popup text (car)"
     end
+    # Opacity for the layer as a whole, so the route isn't darker where it doubles back
+    assert_equal [1, 0.3], page.evaluate_script(<<~JS)
+      ["line-opacity", "line-layer-opacity"].map(property => window.__map__.getPaintProperty("directions-route", property))
+    JS
 
     choose :option => "bicycle", :allow_label_click => true
 
@@ -136,8 +140,9 @@ class DirectionsSystemTest < ApplicationSystemTestCase
   private
 
   def stub_straight_routing(start_instruction: "Start here", finish_instruction: "Finish there")
+    expose_maplibregl
     stub_routing <<~CALLBACK
-      const distance = points[0].distanceTo(points[1]);
+      const distance = maplibregl.LngLat.convert(points[0]).distanceTo(maplibregl.LngLat.convert(points[1]));
       const time = distance * 30;
       return Promise.resolve({
         line: points,
@@ -152,15 +157,20 @@ class DirectionsSystemTest < ApplicationSystemTestCase
   end
 
   def stub_routing(callback_code)
+    # The directions module is imported after the page has loaded, so wait
+    # for its engines before replacing their routing.
     execute_script <<~SCRIPT
-      $(() => {
+      (function stub() {
+        if (!OSM.directionsEngines) return setTimeout(stub, 10);
         for (const engine of OSM.directionsEngines) {
           engine.getRoute = function(points, signal) {
               #{callback_code}
           };
         }
-      });
+        document.documentElement.dataset.routingStubbed = "true";
+      })();
     SCRIPT
+    assert_selector "html[data-routing-stubbed]", :visible => :all
   end
 
   def stub_disable_reverse_geocoding
